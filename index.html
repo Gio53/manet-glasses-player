@@ -638,7 +638,7 @@
 (function () {
   "use strict";
 
-  const JELLYFIN_BASE = "https://home-server.tail708903.ts.net";
+  const JELLYFIN_BASE = "https://home-server.tail708903.ts.net:8443";
   const AUTH_HEADER =
     'MediaBrowser Client="Glasses", Device="Meta", DeviceId="manet-glasses", Version="1.0"';
   const PAGE_SIZE = 200;
@@ -984,15 +984,16 @@
     return FALLBACK_COLORS[h % FALLBACK_COLORS.length];
   }
 
-  function imageUrl(itemId) {
+  function imageUrl(itemId, size) {
     if (!session || !itemId) return "";
+    const px = size || 640;
     return (
       JELLYFIN_BASE +
       "/Items/" +
       encodeURIComponent(itemId) +
       "/Images/Primary?api_key=" +
       encodeURIComponent(session.accessToken) +
-      "&fillWidth=640&fillHeight=640&quality=90"
+      "&fillWidth=" + px + "&fillHeight=" + px + "&quality=90"
     );
   }
 
@@ -1934,7 +1935,7 @@
     if (inDetail) {
       const backLabel = openCollection && openCollection.kind === "playlist" ? "Playlists" : "Albums";
       elLibHint.textContent =
-        "↑ ↓ Navigate  ·  ⏎ Play  ·  ↑ at top: " + backLabel + "  ·  ← Sign out";
+        "↑ ↓ Navigate  ·  ⏎ Play  ·  ← or ↑ at top: " + backLabel;
     } else {
       elLibHint.textContent =
         "↑ ↓ Navigate  ·  ← → Tabs  ·  ⏎ Open/Play  ·  ↑ at top: Back";
@@ -1986,7 +1987,7 @@
       const item = list[i];
       const row = document.createElement("div");
       row.className = "row" + (i === focusedRow && listFocused ? " focused" : "");
-      const thumb = imageUrl(item.id);
+      const thumb = imageUrl(item.id, 128);
       const swatchBg = thumb
         ? "background-image:url('" + escapeHtml(thumb) + "')," + escapeHtml(item.color)
         : "background-image:" + escapeHtml(item.color);
@@ -2639,7 +2640,7 @@
   }
 
   function defaultHeaderFocus() {
-    if (isDetailView()) return "signout";
+    if (isDetailView()) return null;
     if (libView === "albums") return "albums";
     if (libView === "playlists") return "playlists";
     return "songs";
@@ -2699,7 +2700,21 @@
       const list = browseList();
 
       if (key === "ArrowLeft") {
-        if (headerFocus === null) {
+        if (isDetailView() && headerFocus === null) {
+          const collectionId = openCollection && openCollection.id;
+          const kind = openCollection && openCollection.kind;
+          const backView = kind === "playlist" ? "playlists" : "albums";
+          const source = kind === "playlist" ? playlists : albums;
+          libView = backView;
+          openCollection = null;
+          collectionTracks = [];
+          detailLoading = false;
+          const idx = collectionId
+            ? source.findIndex(function (a) { return a.id === collectionId; })
+            : 0;
+          focusedRow = idx >= 0 ? idx : 0;
+          renderLibrary();
+        } else if (headerFocus === null) {
           headerFocus = defaultHeaderFocus();
         } else {
           const order = headerOrder();
