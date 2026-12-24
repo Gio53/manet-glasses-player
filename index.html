@@ -112,7 +112,8 @@
     border-radius:10px;
     border:1px solid transparent;
   }
-  .login-field.active{
+  .login-field.active,
+  .login-field:focus-within{
     color:var(--accent);
     border-color:rgba(255,46,99,.5);
     background:rgba(255,46,99,.1);
@@ -124,16 +125,16 @@
     text-transform:none;
     font-weight:600;
     color:var(--text-primary);
+    font-family:inherit;
+    background:transparent;
+    border:0;
+    outline:0;
+    padding:0;
+    width:100%;
     min-height:1.2em;
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
+    caret-color:var(--accent);
   }
-  .login-field .login-value.masked{
-    -webkit-text-security:disc;
-    letter-spacing:.12em;
-  }
-  .login-field .login-value.placeholder{
+  .login-field .login-value::placeholder{
     color:#4c4c50;
     font-weight:500;
   }
@@ -146,69 +147,14 @@
   #login .login-server{
     display:none;
   }
-  .osk{
+  #login .login-hint{
     margin-top:auto;
-    display:flex;
-    flex-direction:column;
-    gap:5px;
-  }
-  .osk[hidden]{ display:none; }
-  .osk-row{
-    display:flex;
-    justify-content:center;
-    gap:4px;
-  }
-  .osk-key{
-    flex:1 1 0;
-    min-width:0;
-    height:42px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    background:#121212;
-    border:1px solid #2a2a2e;
-    border-radius:8px;
-    color:var(--text-primary);
-    font-size:15px;
-    font-weight:600;
-    font-family:inherit;
-    cursor:pointer;
-    user-select:none;
-    -webkit-user-select:none;
-    padding:0 2px;
-  }
-  .osk-key.wide{ flex:1.6 1 0; font-size:12px; letter-spacing:.04em; }
-  .osk-key.space{ flex:4 1 0; }
-  .osk-key.go{
-    flex:2 1 0;
-    background:rgba(255,46,99,.18);
-    border-color:rgba(255,46,99,.45);
-    color:var(--text-primary);
-    font-size:12px;
-    letter-spacing:.06em;
-    text-transform:uppercase;
-  }
-  .osk-key.focused{
-    background:rgba(255,46,99,.22);
-    border-color:var(--accent);
-    box-shadow:0 0 0 1px rgba(255,46,99,.55), var(--glow);
-    color:#fff;
-  }
-  .osk-key.pressed{
-    background:rgba(255,46,99,.4);
-  }
-  .osk-hint{
-    margin-top:4px;
+    padding-top:18px;
     font-size:10px;
     color:#4c4c50;
     letter-spacing:.06em;
     text-transform:uppercase;
     text-align:center;
-  }
-  .osk-link{
-    color:var(--text-secondary);
-    text-decoration:underline;
-    cursor:pointer;
   }
 
   /* ---------- STATUS (loading / error overlays) ---------- */
@@ -539,28 +485,24 @@
 
   <div class="lens" id="lens" tabindex="0">
 
-    <!-- LOGIN SCREEN + on-screen keyboard for glasses -->
+    <!-- LOGIN SCREEN: uses the Meta keyboard, voice, and handwriting -->
     <section class="screen" id="login">
       <div class="eyebrow">Manet</div>
       <div class="login-title">Sign in to Jellyfin</div>
-      <div class="login-sub">Tap a field to use the Meta keyboard, voice, or handwriting. Or use the keys below.</div>
+      <div class="login-sub">Select a field to open the Meta keyboard. Voice and handwriting work too.</div>
       <div class="login-fields">
-        <div class="login-field active" id="fieldUser" role="button" data-target="user">
+        <label class="login-field active" id="fieldUser" for="loginUser">
           Username
-          <div class="login-value placeholder" id="loginUserDisplay">tap to enter</div>
-        </div>
-        <div class="login-field" id="fieldPass" role="button" data-target="pass">
+          <input class="login-value" id="loginUser" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="tap to enter">
+        </label>
+        <label class="login-field" id="fieldPass" for="loginPass">
           Password
-          <div class="login-value masked placeholder" id="loginPassDisplay">tap to enter</div>
-        </div>
+          <input class="login-value" id="loginPass" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="tap to enter">
+        </label>
       </div>
       <div class="login-error" id="loginError" aria-live="polite"></div>
       <div class="login-server" id="loginServer"></div>
-      <div class="osk" id="osk" aria-label="On-screen keyboard"></div>
-      <div class="osk-hint" id="oskHint">← → ↑ ↓ move · ⏎ press key · #+= symbols</div>
-      <!-- Real text inputs for auth; filled by OSK, Meta keyboard, voice, or handwriting -->
-      <input id="loginUser" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;pointer-events:none;height:1px;width:1px;border:0;padding:0;font-size:16px;">
-      <input id="loginPass" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;pointer-events:none;height:1px;width:1px;border:0;padding:0;font-size:16px;">
+      <div class="login-hint" id="loginHint">↑ ↓ select field · ⏎ open Meta keyboard</div>
     </section>
 
     <!-- STATUS SCREEN (loading / unreachable / playback hard fail) -->
@@ -745,11 +687,8 @@
   const elLoginError = document.getElementById("loginError");
   const elLoginUser = document.getElementById("loginUser");
   const elLoginPass = document.getElementById("loginPass");
-  const elLoginUserDisplay = document.getElementById("loginUserDisplay");
-  const elLoginPassDisplay = document.getElementById("loginPassDisplay");
   const elFieldUser = document.getElementById("fieldUser");
   const elFieldPass = document.getElementById("fieldPass");
-  const elOsk = document.getElementById("osk");
   const elStatusMsg = document.getElementById("statusMsg");
   const elStatusDetail = document.getElementById("statusDetail");
   const elStatusAction = document.getElementById("statusAction");
@@ -764,98 +703,17 @@
 
   /** @type {'user'|'pass'} */
   let loginTarget = "user";
-  /** @type {'letters'|'symbols'} */
-  let kbPage = "letters";
-  let kbShift = false;
-  let kbRow = 0;
-  let kbCol = 0;
   let loginBusy = false;
-  /** True while a real input has focus (Meta keyboard, voice, or handwriting active). */
-  let sysInputActive = false;
-
-  const KB_LETTERS = [
-    ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
-    ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
-    ["shift", "z", "x", "c", "v", "b", "n", "m", "back"],
-    ["sym", "space", ".", "@", "go"],
-  ];
-  const KB_SYMBOLS = [
-    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
-    ["!", "@", "#", "$", "%", "^", "&", "*", "(", ")"],
-    ["-", "_", "=", "+", "[", "]", "{", "}", "\\", "|"],
-    [";", ":", "'", "\"", "<", ">", ",", "?", "/", "`"],
-    ["abc", "space", "~", "back", "go"],
-  ];
-
-  function kbLayout() {
-    return kbPage === "symbols" ? KB_SYMBOLS : KB_LETTERS;
-  }
-
-  function clampKbFocus() {
-    const layout = kbLayout();
-    if (kbRow < 0) kbRow = 0;
-    if (kbRow >= layout.length) kbRow = layout.length - 1;
-    if (kbCol < 0) kbCol = 0;
-    if (kbCol >= layout[kbRow].length) kbCol = layout[kbRow].length - 1;
-  }
-
-  function keyLabel(id) {
-    if (id === "shift") return kbShift ? "⇧*" : "⇧";
-    if (id === "back") return "⌫";
-    if (id === "space") return "space";
-    if (id === "sym") return "#+=";
-    if (id === "abc") return "abc";
-    if (id === "go") return "Sign in";
-    if (kbPage === "letters" && id.length === 1 && /[a-z]/.test(id)) {
-      return kbShift ? id.toUpperCase() : id;
-    }
-    return id;
-  }
-
-  function keyClass(id) {
-    if (id === "space") return "osk-key space";
-    if (id === "go") return "osk-key go";
-    if (id === "shift" || id === "back" || id === "sym" || id === "abc") return "osk-key wide";
-    return "osk-key";
-  }
 
   function syncLoginDisplays() {
-    const user = elLoginUser.value;
-    const pass = elLoginPass.value;
-    elLoginUserDisplay.textContent = user || "tap to enter";
-    elLoginUserDisplay.classList.toggle("placeholder", !user);
-    elLoginPassDisplay.textContent = pass || "tap to enter";
-    elLoginPassDisplay.classList.toggle("placeholder", !pass);
     elFieldUser.classList.toggle("active", loginTarget === "user");
     elFieldPass.classList.toggle("active", loginTarget === "pass");
   }
 
-  function updateLoginHint() {
-    const hint = document.getElementById("oskHint");
-    if (!hint) return;
-    if (sysInputActive) {
-      hint.innerHTML = "Meta keyboard, voice, handwriting on · Esc for on-screen keys";
-    } else {
-      hint.innerHTML =
-        "← → ↑ ↓ move · ⏎ press key · #+= symbols · " +
-        '<span class="osk-link" id="oskMetaLink">Meta keyboard</span>';
-      const link = document.getElementById("oskMetaLink");
-      if (link) {
-        link.addEventListener("click", function (e) {
-          e.preventDefault();
-          focusSystemInput(loginTarget);
-        });
-      }
-    }
-  }
-
-  function focusSystemInput(target) {
-    if (loginBusy) return;
+  function focusLoginField(target) {
     loginTarget = target;
-    sysInputActive = true;
     syncLoginDisplays();
-    renderOsk();
-    const input = activeLoginInput();
+    const input = target === "pass" ? elLoginPass : elLoginUser;
     try {
       input.focus({ preventScroll: true });
       const end = input.value.length;
@@ -863,155 +721,15 @@
     } catch (_) {}
   }
 
-  function restoreOsk() {
-    sysInputActive = false;
-    try { activeLoginInput().blur(); } catch (_) {}
-    updateLoginHint();
-    renderOsk();
-    lens.focus();
-  }
-
-  function setLoginTarget(target) {
-    loginTarget = target;
-    syncLoginDisplays();
-    if (sysInputActive) {
-      focusSystemInput(target);
-      return;
-    }
-    lens.focus();
-  }
-
-  function activeLoginInput() {
-    return loginTarget === "pass" ? elLoginPass : elLoginUser;
-  }
-
-  function insertLoginChar(ch) {
-    const input = activeLoginInput();
-    input.value += ch;
-    syncLoginDisplays();
-  }
-
-  function backspaceLogin() {
-    const input = activeLoginInput();
-    input.value = input.value.slice(0, -1);
-    syncLoginDisplays();
-  }
-
-  function pressKbKey(id) {
+  function handleLoginKey(key) {
     if (loginBusy) return;
-    if (id === "shift") {
-      kbShift = !kbShift;
-      renderOsk();
-      return;
-    }
-    if (id === "sym") {
-      kbPage = "symbols";
-      kbShift = false;
-      kbRow = 0;
-      kbCol = 0;
-      renderOsk();
-      return;
-    }
-    if (id === "abc") {
-      kbPage = "letters";
-      kbRow = 0;
-      kbCol = 0;
-      renderOsk();
-      return;
-    }
-    if (id === "back") {
-      backspaceLogin();
-      return;
-    }
-    if (id === "space") {
-      insertLoginChar(" ");
-      return;
-    }
-    if (id === "go") {
-      doLogin();
-      return;
-    }
-    let ch = id;
-    if (kbPage === "letters" && ch.length === 1 && /[a-z]/.test(ch) && kbShift) {
-      ch = ch.toUpperCase();
-      kbShift = false;
-      renderOsk();
-    }
-    insertLoginChar(ch);
-  }
-
-  function renderOsk() {
-    clampKbFocus();
-    elOsk.hidden = sysInputActive;
-    updateLoginHint();
-    const layout = kbLayout();
-    elOsk.innerHTML = "";
-    layout.forEach(function (row, r) {
-      const rowEl = document.createElement("div");
-      rowEl.className = "osk-row";
-      row.forEach(function (id, c) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = keyClass(id) + (r === kbRow && c === kbCol ? " focused" : "");
-        btn.textContent = keyLabel(id);
-        btn.dataset.keyId = id;
-        btn.addEventListener("click", function (e) {
-          e.preventDefault();
-          kbRow = r;
-          kbCol = c;
-          pressKbKey(id);
-          renderOsk();
-          lens.focus();
-        });
-        rowEl.appendChild(btn);
-      });
-      elOsk.appendChild(rowEl);
-    });
-  }
-
-  function handleLoginNav(key) {
-    const layout = kbLayout();
-    clampKbFocus();
-    if (key === "ArrowLeft") {
-      kbCol = (kbCol - 1 + layout[kbRow].length) % layout[kbRow].length;
-      renderOsk();
-      return;
-    }
-    if (key === "ArrowRight") {
-      kbCol = (kbCol + 1) % layout[kbRow].length;
-      renderOsk();
-      return;
-    }
-    if (key === "ArrowUp") {
-      if (kbRow === 0) {
-        // Cycle active field
-        setLoginTarget(loginTarget === "user" ? "pass" : "user");
-        return;
-      }
-      kbRow -= 1;
-      if (kbCol >= layout[kbRow].length) kbCol = layout[kbRow].length - 1;
-      renderOsk();
-      return;
-    }
-    if (key === "ArrowDown") {
-      if (kbRow >= layout.length - 1) return;
-      kbRow += 1;
-      if (kbCol >= layout[kbRow].length) kbCol = layout[kbRow].length - 1;
-      renderOsk();
+    if (key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight") {
+      loginTarget = loginTarget === "user" ? "pass" : "user";
+      syncLoginDisplays();
       return;
     }
     if (key === "Enter") {
-      pressKbKey(layout[kbRow][kbCol]);
-      renderOsk();
-      return;
-    }
-    if (key === "Backspace") {
-      backspaceLogin();
-      return;
-    }
-    // Desktop physical keyboard still works
-    if (key.length === 1 && !loginBusy) {
-      insertLoginChar(key);
+      focusLoginField(loginTarget);
     }
   }
 
@@ -1876,16 +1594,10 @@
     elLoginError.textContent = message || "";
     elLoginUser.value = "";
     elLoginPass.value = "";
-    sysInputActive = false;
     try { elLoginUser.blur(); elLoginPass.blur(); } catch (_) {}
     loginTarget = "user";
-    kbPage = "letters";
-    kbShift = false;
-    kbRow = 0;
-    kbCol = 0;
     loginBusy = false;
     syncLoginDisplays();
-    renderOsk();
     goScreen("login");
     setTimeout(function () { lens.focus(); }, 50);
   }
@@ -2641,36 +2353,28 @@
     );
   }
 
-  async   function doLogin() {
-    try { elLoginUser.blur(); elLoginPass.blur(); } catch (_) {}
-    sysInputActive = false;
-    updateLoginHint();
-    renderOsk();
+    async function doLogin() {
     const user = elLoginUser.value.trim();
     const pass = elLoginPass.value;
     elLoginError.textContent = "";
     if (!user || !pass) {
       elLoginError.textContent = "Enter username and password.";
-      if (!user) setLoginTarget("user");
-      else setLoginTarget("pass");
+      focusLoginField(!user ? "user" : "pass");
       return;
     }
     if (loginBusy) return;
     loginBusy = true;
     elLoginError.textContent = "Signing in…";
-    renderOsk();
     try {
       const s = await authenticate(user, pass);
       saveSession(s);
       elLoginPass.value = "";
-      syncLoginDisplays();
       elLoginError.textContent = "";
       await loadLibraryAndShow();
     } catch (err) {
       loginBusy = false;
       elLoginError.textContent = (err && err.message) || "Sign-in failed.";
-      setLoginTarget("pass");
-      renderOsk();
+      focusLoginField("pass");
     }
   }
 
@@ -2718,7 +2422,7 @@
     const key = e.key;
 
     if (screen === "login") {
-      handleLoginNav(key);
+      handleLoginKey(key);
       e.preventDefault();
       return;
     }
@@ -2834,36 +2538,33 @@
     }
   });
 
-  elFieldUser.addEventListener("click", function () { focusSystemInput("user"); });
-  elFieldPass.addEventListener("click", function () { focusSystemInput("pass"); });
-  elFieldUser.addEventListener("pointerdown", function () { focusSystemInput("user"); });
-  elFieldPass.addEventListener("pointerdown", function () { focusSystemInput("pass"); });
-
-  // Meta keyboard, voice dictation, and handwriting all type into the real inputs.
+  // Meta keyboard, voice dictation, and handwriting all type into these inputs.
   [elLoginUser, elLoginPass].forEach(function (input) {
-    input.addEventListener("input", function () {
+    input.addEventListener("focus", function () {
+      loginTarget = input === elLoginPass ? "pass" : "user";
       syncLoginDisplays();
     });
     input.addEventListener("keydown", function (e) {
       if (screen !== "login") return;
       if (e.key === "Escape") {
         e.preventDefault();
-        restoreOsk();
+        input.blur();
         return;
       }
       if (e.key === "Enter") {
         e.preventDefault();
-        if (loginTarget === "user") focusSystemInput("pass");
+        if (loginTarget === "user") focusLoginField("pass");
         else doLogin();
       }
     });
     input.addEventListener("blur", function () {
-      if (screen !== "login" || loginBusy) return;
-      if (document.activeElement === elLoginUser || document.activeElement === elLoginPass) return;
-      if (!sysInputActive) return;
-      sysInputActive = false;
-      updateLoginHint();
-      renderOsk();
+      if (screen !== "login") return;
+      setTimeout(function () {
+        if (screen !== "login") return;
+        if (document.activeElement !== elLoginUser && document.activeElement !== elLoginPass) {
+          lens.focus();
+        }
+      }, 0);
     });
   });
 
